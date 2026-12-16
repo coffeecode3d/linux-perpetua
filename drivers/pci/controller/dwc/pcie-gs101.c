@@ -948,7 +948,6 @@ static struct platform_driver gs101_pcie_driver = {
 	.driver = {
 		.name = "gs101-pcie",
 		.of_match_table = gs101_pcie_of_match,
-		.suppress_bind_attrs = true,
 		.probe_type = PROBE_PREFER_ASYNCHRONOUS,
 	},
 };
