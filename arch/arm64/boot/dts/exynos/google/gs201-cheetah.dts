@@ -1401,3 +1401,84 @@
 		samsung,pin-drv = <GS101_PIN_DRV_2_5_MA>;
 	};
 };
+
+/*
+ * Modem: Samsung S5300 on PCIe GEN4A_0 (HSI1). The control lines are stock's
+ * raw levels; a bring-up module drives them until CPIF lands. Memory regions
+ * (IPC, MSI page, packet buffers) come with the modem driver.
+ */
+&pcie_0 {
+	status = "okay";
+
+	modem: modem {
+		compatible = "samsung,s5300-modem";
+		ap2cp-pda-active-gpios = <&gph1 1 GPIO_ACTIVE_HIGH>;
+		ap2cp-cp-pwr-on-gpios = <&gph1 2 GPIO_ACTIVE_HIGH>;
+		ap2cp-nreset-gpios = <&gph1 3 GPIO_ACTIVE_HIGH>;
+		ap2cp-cp-wrst-gpios = <&gph1 6 GPIO_ACTIVE_HIGH>;
+		ap2cp-pm-wrst-gpios = <&gpa0 3 GPIO_ACTIVE_HIGH>;
+		ap2cp-wakeup-gpios = <&gph0 2 GPIO_ACTIVE_HIGH>;
+		ap2cp-dump-noti-gpios = <&gph0 3 GPIO_ACTIVE_HIGH>;
+		cp2ap-cp-wrst-gpios = <&gpa0 2 GPIO_ACTIVE_HIGH>;
+		cp2ap-ps-hold-gpios = <&gpa8 2 GPIO_ACTIVE_HIGH>;
+		cp2ap-wakeup-gpios = <&gpa8 3 GPIO_ACTIVE_HIGH>;
+		cp2ap-phone-active-gpios = <&gpa8 4 GPIO_ACTIVE_HIGH>;
+	};
+};
+
+&pcie_0_phy {
+	status = "okay";
+};
+
+/*
+ * Modem power lines, held at stock's powered levels from boot so the PCIe
+ * endpoint is up when the controller trains its link. Raw levels: the
+ * sequencing delays are for the modem's own rails, not the AP.
+ */
+&gph1 {
+	modem-pda-active-hog {
+		gpio-hog;
+		gpios = <1 GPIO_ACTIVE_HIGH>;
+		output-high;
+	};
+
+	modem-pwr-on-hog {
+		gpio-hog;
+		gpios = <2 GPIO_ACTIVE_HIGH>;
+		output-high;
+	};
+
+	modem-nreset-hog {
+		gpio-hog;
+		gpios = <3 GPIO_ACTIVE_HIGH>;
+		output-high;
+	};
+
+	modem-cp-wrst-hog {
+		gpio-hog;
+		gpios = <6 GPIO_ACTIVE_HIGH>;
+		output-high;
+	};
+};
+
+&gpa0 {
+	modem-pm-wrst-hog {
+		gpio-hog;
+		gpios = <3 GPIO_ACTIVE_HIGH>;
+		output-high;
+	};
+};
+
+&gph0 {
+	modem-wakeup-hog {
+		gpio-hog;
+		gpios = <2 GPIO_ACTIVE_HIGH>;
+		output-low;
+	};
+
+	modem-dump-noti-hog {
+		gpio-hog;
+		gpios = <3 GPIO_ACTIVE_HIGH>;
+		output-low;
+	};
+};
