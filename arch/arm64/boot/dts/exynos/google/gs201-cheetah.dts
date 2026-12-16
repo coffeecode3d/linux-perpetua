@@ -362,6 +362,24 @@
 				regulator-max-microvolt = <1950000>;
 			};
 
+			ldo9s: ldo9s {
+				regulator-name = "vdd_gnss_core";
+				regulator-min-microvolt = <725000>;
+				regulator-max-microvolt = <1300000>;
+			};
+
+			ldo10s: ldo10s {
+				regulator-name = "vdd_gnss_rf";
+				regulator-min-microvolt = <1600000>;
+				regulator-max-microvolt = <1950000>;
+			};
+
+			ldo11s: ldo11s {
+				regulator-name = "vdd_gnss_aux";
+				regulator-min-microvolt = <1600000>;
+				regulator-max-microvolt = <1950000>;
+			};
+
 			ldo15s: ldo15s {
 				regulator-name = "vdd_udfps";
 				regulator-min-microvolt = <2500000>;
@@ -700,6 +718,15 @@
 	clock-frequency = <400000>;
 	status = "okay";
 
+	nfc: nfc@8 {
+		compatible = "st,st54j-i2c";
+		reg = <8>;
+		interrupts-extended = <&gpa9 1 IRQ_TYPE_LEVEL_HIGH>;
+		reset-gpios = <&gph1 5 GPIO_ACTIVE_HIGH>;
+		pinctrl-0 = <&nfc_rst>;
+		pinctrl-names = "default";
+	};
+
 	haptics: haptic-driver@43 {
 		compatible = "cirrus,cs40l26a";
 		reg = <0x43>;
@@ -901,5 +928,35 @@
 			led-sources = <1 2>;
 			led-max-microamp = <50000>;
 		};
+	};
+};
+
+&usi5 {
+	samsung,mode = <USI_MODE_SPI>;
+	status = "okay";
+};
+
+&spi_5 {
+	cs-gpios = <&gpp10 3 GPIO_ACTIVE_LOW>;
+	num-cs = <1>;
+	status = "okay";
+
+	gnss@0 {
+		compatible = "brcm,bcm47765";
+		reg = <0>;
+		spi-max-frequency = <26000000>;
+		spi-cpol;
+		spi-cpha;
+		interrupts-extended = <&gpa6 4 IRQ_TYPE_LEVEL_HIGH>;
+		pinctrl-0 = <&gnss_host_req>, <&gnss_mcu_req>,
+			    <&gnss_mcu_resp>, <&gnss_nstandby>;
+		pinctrl-names = "default";
+		enable-gpios = <&gph2 3 GPIO_ACTIVE_HIGH>;
+		host-req-gpios = <&gpa6 4 GPIO_ACTIVE_HIGH>;
+		mcu-req-gpios = <&gpp4 3 GPIO_ACTIVE_HIGH>;
+		mcu-resp-gpios = <&gph2 2 GPIO_ACTIVE_HIGH>;
+		vdd-supply = <&ldo9s>;
+		vdd-rf-supply = <&ldo10s>;
+		vdd-aux-supply = <&ldo11s>;
 	};
 };

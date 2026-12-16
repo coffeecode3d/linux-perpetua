@@ -22,6 +22,7 @@
 		pinctrl1 = &pinctrl_far_alive;
 		pinctrl4 = &pinctrl_peric0;
 		pinctrl5 = &pinctrl_peric1;
+		pinctrl6 = &pinctrl_hsi1;
 		pinctrl7 = &pinctrl_hsi2;
 	};
 
@@ -917,6 +918,33 @@
 			status = "disabled";
 		};
 
+		usi5: usi@109400c0 {
+			compatible = "google,gs201-usi", "samsung,exynos850-usi";
+			reg = <0x109400c0 0x20>;
+			ranges;
+			#address-cells = <1>;
+			#size-cells = <1>;
+			clocks = <&cmu_peric0 CLK_GOUT_PERIC0_USI5_USI_PCLK>,
+				 <&cmu_peric0 CLK_GOUT_PERIC0_USI5_USI_IPCLK>;
+			clock-names = "pclk", "ipclk";
+			samsung,sysreg = <&sysreg_peric0 0x1010>;
+			status = "disabled";
+
+			spi_5: spi@10940000 {
+				compatible = "google,gs201-spi", "google,gs101-spi";
+				reg = <0x10940000 0x30>;
+				#address-cells = <1>;
+				#size-cells = <0>;
+				clocks = <&cmu_peric0 CLK_GOUT_PERIC0_USI5_USI_PCLK>,
+					 <&cmu_peric0 CLK_GOUT_PERIC0_USI5_USI_IPCLK>;
+				clock-names = "spi", "spi_busclk0";
+				interrupts = <GIC_SPI 678 IRQ_TYPE_LEVEL_HIGH>;
+				pinctrl-0 = <&spi5_bus &spi5_cs>;
+				pinctrl-names = "default";
+				status = "disabled";
+			};
+		};
+
 		usi7: usi@109600c0 {
 			compatible = "google,gs201-usi", "samsung,exynos850-usi";
 			reg = <0x109600c0 0x20>;
@@ -1145,6 +1173,14 @@
 			compatible = "google,gs201-hsi2-sysreg", "syscon";
 			reg = <0x14420000 0x10000>;
 			clocks = <&cmu_hsi2 CLK_GOUT_HSI2_SYSREG_HSI2_PCLK>;
+		};
+
+		pinctrl_hsi1: pinctrl@11840000 {
+			compatible = "google,gs201-pinctrl";
+			reg = <0x11840000 0x1000>;
+			clocks = <0>;
+			clock-names = "pclk";
+			interrupts = <GIC_SPI 387 IRQ_TYPE_LEVEL_HIGH>;
 		};
 
 		pinctrl_hsi2: pinctrl@14440000 {
