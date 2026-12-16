@@ -262,8 +262,13 @@
 			no-map;
 		};
 
-		cp_pktproc_ul: cp-pktproc-ul@ee000000 {
-			reg = <0x0 0xee000000 0x400000>;
+		/*
+		 * Right after the downlink buffers: stock reserves one
+		 * contiguous 32 MiB PKTPROC region and the CP firmware
+		 * expects the uplink half at 0x1c00000 from its start.
+		 */
+		cp_pktproc_ul: cp-pktproc-ul@e9c00000 {
+			reg = <0x0 0xe9c00000 0x400000>;
 			no-map;
 		};
 
@@ -1472,57 +1477,4 @@
 
 &pcie_0_phy {
 	status = "okay";
-};
-
-/*
- * Modem power lines, held at stock's powered levels from boot so the PCIe
- * endpoint is up when the controller trains its link. Raw levels: the
- * sequencing delays are for the modem's own rails, not the AP.
- */
-&gph1 {
-	modem-pda-active-hog {
-		gpio-hog;
-		gpios = <1 GPIO_ACTIVE_HIGH>;
-		output-high;
-	};
-
-	modem-pwr-on-hog {
-		gpio-hog;
-		gpios = <2 GPIO_ACTIVE_HIGH>;
-		output-high;
-	};
-
-	modem-nreset-hog {
-		gpio-hog;
-		gpios = <3 GPIO_ACTIVE_HIGH>;
-		output-high;
-	};
-
-	modem-cp-wrst-hog {
-		gpio-hog;
-		gpios = <6 GPIO_ACTIVE_HIGH>;
-		output-high;
-	};
-};
-
-&gpa0 {
-	modem-pm-wrst-hog {
-		gpio-hog;
-		gpios = <3 GPIO_ACTIVE_HIGH>;
-		output-high;
-	};
-};
-
-&gph0 {
-	modem-wakeup-hog {
-		gpio-hog;
-		gpios = <2 GPIO_ACTIVE_HIGH>;
-		output-low;
-	};
-
-	modem-dump-noti-hog {
-		gpio-hog;
-		gpios = <3 GPIO_ACTIVE_HIGH>;
-		output-low;
-	};
 };
