@@ -760,6 +760,7 @@
 	nfc: nfc@8 {
 		compatible = "st,st54j-i2c";
 		reg = <8>;
+		clocks = <&pmu_system_controller 1>;	/* CLKOUT1, the TCXO */
 		interrupts-extended = <&gpa9 1 IRQ_TYPE_LEVEL_HIGH>;
 		reset-gpios = <&gph1 5 GPIO_ACTIVE_HIGH>;
 		pinctrl-0 = <&nfc_rst>;
