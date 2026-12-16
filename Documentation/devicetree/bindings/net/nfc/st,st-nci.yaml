@@ -15,6 +15,7 @@ properties:
       - st,st21nfcb-i2c
       - st,st21nfcb-spi
       - st,st21nfcc-i2c
+      - st,st54j-i2c
 
   reset-gpios:
     description: Output GPIO pin used for resetting the controller
@@ -38,9 +39,14 @@ properties:
 
 required:
   - compatible
-  - interrupts
   - reg
   - reset-gpios
+
+oneOf:
+  - required:
+      - interrupts
+  - required:
+      - interrupts-extended
 
 if:
   properties:
@@ -49,6 +55,7 @@ if:
         enum:
           - st,st21nfcb-i2c
           - st,st21nfcc-i2c
+          - st,st54j-i2c
 then:
   properties:
     spi-max-frequency: false
