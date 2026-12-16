@@ -943,8 +943,17 @@ static const struct of_device_id gs101_pcie_of_match[] = {
 	{ }
 };
 
+static void gs101_pcie_remove(struct platform_device *pdev)
+{
+	struct gs101_pcie *pcie = platform_get_drvdata(pdev);
+
+	/* Takes the root bus down with it, which frees its PCI domain. */
+	dw_pcie_host_deinit(&pcie->pci.pp);
+}
+
 static struct platform_driver gs101_pcie_driver = {
 	.probe = gs101_pcie_probe,
+	.remove = gs101_pcie_remove,
 	.driver = {
 		.name = "gs101-pcie",
 		.of_match_table = gs101_pcie_of_match,
