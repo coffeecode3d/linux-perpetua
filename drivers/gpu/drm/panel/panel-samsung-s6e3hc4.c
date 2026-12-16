@@ -582,8 +582,15 @@ static int s6e3hc4_disable(struct drm_panel *panel)
 		 * controller can stop sending frames until prepare(): sending
 		 * them through the mode change shows a torn frame.
 		 */
-		if (IS_ENABLED(CONFIG_DRM_EXYNOS_GS101))
+		if (IS_ENABLED(CONFIG_DRM_EXYNOS_GS101)) {
 			gs101_dsi_panel_off(ctx->dsi);
+			/*
+			 * Masking triggers leaves the current transfer running.
+			 * Allow one frame at the slower supported rate (60 Hz)
+			 * before changing TE and the panel refresh rate.
+			 */
+			mipi_dsi_msleep(&dsi_ctx, 20);
+		}
 		s6e3hc4_aod_enter(&dsi_ctx);
 		ctx->display_off = true;
 		ctx->in_aod = true;
