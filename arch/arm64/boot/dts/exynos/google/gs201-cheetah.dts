@@ -247,6 +247,31 @@
 		#size-cells = <1>;
 		ranges;
 
+		/*
+		 * Modem shared memory, stock's layout: 8 MiB of IPC, and 32 MiB
+		 * for the packet buffers split as 28 MiB down + 4 MiB up, plus
+		 * the page its MSIs land on.
+		 */
+		cp_ipc: cp-ipc@ea400000 {
+			reg = <0x0 0xea400000 0x800000>;
+			no-map;
+		};
+
+		cp_pktproc_dl: cp-pktproc-dl@e8000000 {
+			reg = <0x0 0xe8000000 0x1c00000>;
+			no-map;
+		};
+
+		cp_pktproc_ul: cp-pktproc-ul@ee000000 {
+			reg = <0x0 0xee000000 0x400000>;
+			no-map;
+		};
+
+		cp_msi_mem: cp-msi@f6200000 {
+			reg = <0x0 0xf6200000 0x1000>;
+			no-map;
+		};
+
 		wifi_dma_pool: wifi-dma-pool {
 			compatible = "restricted-dma-pool";
 			size = <0x1000000>;
@@ -1409,6 +1434,25 @@
  */
 &pcie_0 {
 	status = "okay";
+	memory-region = <&cp_msi_mem>;
+
+	pcie@0,0 {
+		compatible = "pciclass,0604";
+		device_type = "pci";
+		reg = <0x0 0x0 0x0 0x0 0x0>;
+		bus-range = <0x01 0xff>;
+		#address-cells = <3>;
+		#size-cells = <2>;
+		ranges;
+
+		modem_pci: modem@0,0 {
+			compatible = "pci144d,a5a5";
+			reg = <0x10000 0x0 0x0 0x0 0x0>;
+			memory-region = <&cp_ipc>, <&cp_pktproc_dl>,
+					<&cp_pktproc_ul>;
+			memory-region-names = "ipc", "pktproc-dl", "pktproc-ul";
+		};
+	};
 
 	modem: modem {
 		compatible = "samsung,s5300-modem";
