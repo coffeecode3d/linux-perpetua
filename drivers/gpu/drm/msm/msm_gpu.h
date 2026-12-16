@@ -31,6 +31,8 @@ struct msm_perfcntr_stream;
 struct msm_gpu_config {
 	const char *ioname;
 	unsigned int nr_rings;
+	/** @devfreq_polling_ms: the governor's sampling period, 0: default */
+	unsigned int devfreq_polling_ms;
 };
 
 /* So far, with hardware that I've seen to date, we can have:
@@ -151,6 +153,16 @@ struct msm_gpu_devfreq {
 	u64 busy_cycles;
 	/** @time: Time of last sampling period.  */
 	ktime_t time;
+
+	/**
+	 * @window_busy, @window_total: the last full polling window, in usec,
+	 * repeated to a governor run between polls
+	 */
+	unsigned long window_busy, window_total;
+	/** @repeated_window: the pending target was given the last window again */
+	bool repeated_window;
+	/** @governor_freq: the clock the last full window chose, without boosts */
+	unsigned long governor_freq;
 	/** @idle_time: Time of last transition to idle.  */
 	ktime_t idle_time;
 	/**
@@ -178,6 +190,9 @@ struct msm_gpu_devfreq {
 	unsigned int probe_wait;
 	/** @probe_age: windows since that step down, 0 when none is pending */
 	unsigned int probe_age;
+
+	/** @polling_ms: the governor's sampling period, 0: default */
+	unsigned int polling_ms;
 };
 
 struct msm_gpu {
@@ -757,6 +772,7 @@ void msm_devfreq_cleanup(struct msm_gpu *gpu);
 void msm_devfreq_resume(struct msm_gpu *gpu);
 void msm_devfreq_suspend(struct msm_gpu *gpu);
 void msm_devfreq_boost(struct msm_gpu *gpu, unsigned factor);
+void msm_devfreq_boost_step(struct msm_gpu *gpu);
 void msm_devfreq_active(struct msm_gpu *gpu);
 void msm_devfreq_idle(struct msm_gpu *gpu);
 

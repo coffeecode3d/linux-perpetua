@@ -12,6 +12,7 @@
 
 /dts-v1/;
 
+#include <dt-bindings/clock/qcom,camcc-sm7250.h>
 #include <dt-bindings/gpio/gpio.h>
 #include <dt-bindings/input/input.h>
 #include <dt-bindings/leds/common.h>
@@ -57,6 +58,26 @@
 			stock-compatible = "google,barbet-sm7250";
 			stock-model = "Google Inc. MSM sm7250 v2 Barbet MP";
 			keep-initrd;
+
+			/*
+			 * The bootloader passes the phone's own addresses as
+			 * text in /chosen/cdt/cdb2, where the stock system
+			 * reads them (ro.vendor.bt.bdaddr_path).
+			 */
+			wifi-address {
+				stock-path = "/chosen/cdt/cdb2";
+				stock-property = "wlan_mac1";
+				target = <&wifi>;
+				target-property = "local-mac-address";
+			};
+
+			bluetooth-address {
+				stock-path = "/chosen/cdt/cdb2";
+				stock-property = "bt_addr";
+				target = <&bluetooth>;
+				target-property = "local-bd-address";
+				reverse-bytes;
+			};
 		};
 	};
 
@@ -355,6 +376,14 @@
 	status = "okay";
 };
 
+&ipa {
+	/* The AP loads the GSI firmware; the split image is in the
+	 * vendor firmware directory, not the modem partition.
+	 */
+	firmware-name = "qcom/sm7250/google/barbet/ipa_fws.mdt";
+	status = "okay";
+};
+
 &ufs_mem_hc {
 	reset-gpios = <&tlmm 146 GPIO_ACTIVE_LOW>;
 
@@ -444,6 +473,11 @@
 };
 
 &pm7250b_gpios {
+	pm7250b_adc_therm_default: adc-therm-default-state {
+		pins = "gpio8", "gpio12";
+		bias-high-impedance;
+	};
+
 	drv2624_rst: drv2624-rst {
 		pins = "gpio1";
 		output-low;
@@ -635,9 +669,249 @@
 	};
 };
 
+&pm7250b_adc {
+	/*
+	 * The thermistor on the GPIO2 input needs its pin left floating:
+	 * the PMIC GPIOs default to a 10 uA pull-down, which pulls the
+	 * divider down and reads some 30 C hot. Stock floats gpio8 and
+	 * gpio12 for its ADC.
+	 */
+	pinctrl-0 = <&pm7250b_adc_therm_default>;
+	pinctrl-names = "default";
+
+	channel@4d {
+		reg = <ADC5_AMUX_THM1_100K_PU>;
+		qcom,ratiometric;
+		qcom,hw-settle-time = <200>;
+		qcom,pre-scaling = <1 1>;
+		label = "charger_therm";
+	};
+
+	channel@4f {
+		reg = <ADC5_AMUX_THM3_100K_PU>;
+		qcom,ratiometric;
+		qcom,hw-settle-time = <200>;
+		qcom,pre-scaling = <1 1>;
+		label = "usbc_therm";
+	};
+
+	channel@53 {
+		reg = <ADC5_GPIO2_100K_PU>;
+		qcom,ratiometric;
+		qcom,hw-settle-time = <200>;
+		qcom,pre-scaling = <1 1>;
+		label = "wifi_therm";
+	};
+};
+
+&pm7250b_adc_tm {
+	status = "okay";
+
+	charger-therm@0 {
+		reg = <0>;
+		io-channels = <&pm7250b_adc ADC5_AMUX_THM1_100K_PU>;
+		qcom,ratiometric;
+		qcom,hw-settle-time-us = <200>;
+	};
+
+	usbc-therm@1 {
+		reg = <1>;
+		io-channels = <&pm7250b_adc ADC5_AMUX_THM3_100K_PU>;
+		qcom,ratiometric;
+		qcom,hw-settle-time-us = <200>;
+	};
+
+	wifi-therm@2 {
+		reg = <2>;
+		io-channels = <&pm7250b_adc ADC5_GPIO2_100K_PU>;
+		qcom,ratiometric;
+		qcom,hw-settle-time-us = <200>;
+	};
+};
+
+&pm8150_adc {
+	channel@4d {
+		reg = <ADC5_AMUX_THM1_100K_PU>;
+		qcom,ratiometric;
+		qcom,hw-settle-time = <200>;
+		qcom,pre-scaling = <1 1>;
+		label = "rf_top_therm";
+	};
+
+	channel@4e {
+		reg = <ADC5_AMUX_THM2_100K_PU>;
+		qcom,ratiometric;
+		qcom,hw-settle-time = <200>;
+		qcom,pre-scaling = <1 1>;
+		label = "skin_therm";
+	};
+};
+
+&pm8150_adc_tm {
+	status = "okay";
+
+	rf-top-therm@0 {
+		reg = <0>;
+		io-channels = <&pm8150_adc ADC5_AMUX_THM1_100K_PU>;
+		qcom,ratiometric;
+		qcom,hw-settle-time-us = <200>;
+	};
+
+	skin-therm@1 {
+		reg = <1>;
+		io-channels = <&pm8150_adc ADC5_AMUX_THM2_100K_PU>;
+		qcom,ratiometric;
+		qcom,hw-settle-time-us = <200>;
+	};
+};
+
+&pm8150l_adc {
+	channel@4d {
+		reg = <ADC5_AMUX_THM1_100K_PU>;
+		qcom,ratiometric;
+		qcom,hw-settle-time = <200>;
+		qcom,pre-scaling = <1 1>;
+		label = "rf_bottom_therm";
+	};
+
+	channel@4f {
+		reg = <ADC5_AMUX_THM3_100K_PU>;
+		qcom,ratiometric;
+		qcom,hw-settle-time = <200>;
+		qcom,pre-scaling = <1 1>;
+		label = "sdm_therm";
+	};
+};
+
+&pm8150l_adc_tm {
+	status = "okay";
+
+	rf-bottom-therm@0 {
+		reg = <0>;
+		io-channels = <&pm8150l_adc ADC5_AMUX_THM1_100K_PU>;
+		qcom,ratiometric;
+		qcom,hw-settle-time-us = <200>;
+	};
+
+	sdm-therm@1 {
+		reg = <1>;
+		io-channels = <&pm8150l_adc ADC5_AMUX_THM3_100K_PU>;
+		qcom,ratiometric;
+		qcom,hw-settle-time-us = <200>;
+	};
+};
+
+&thermal_zones {
+	charger-thermal {
+		polling-delay-passive = <0>;
+		thermal-sensors = <&pm7250b_adc_tm 0>;
+
+		trips {
+			active-config0 {
+				temperature = <125000>;
+				hysteresis = <1000>;
+				type = "passive";
+			};
+		};
+	};
+
+	usbc-thermal {
+		polling-delay-passive = <0>;
+		thermal-sensors = <&pm7250b_adc_tm 1>;
+
+		trips {
+			active-config0 {
+				temperature = <125000>;
+				hysteresis = <1000>;
+				type = "passive";
+			};
+		};
+	};
+
+	wifi-thermal {
+		polling-delay-passive = <0>;
+		thermal-sensors = <&pm7250b_adc_tm 2>;
+
+		trips {
+			active-config0 {
+				temperature = <125000>;
+				hysteresis = <1000>;
+				type = "passive";
+			};
+		};
+	};
+
+	rf-top-thermal {
+		polling-delay-passive = <0>;
+		thermal-sensors = <&pm8150_adc_tm 0>;
+
+		trips {
+			active-config0 {
+				temperature = <125000>;
+				hysteresis = <1000>;
+				type = "passive";
+			};
+		};
+	};
+
+	skin-thermal {
+		polling-delay-passive = <0>;
+		thermal-sensors = <&pm8150_adc_tm 1>;
+
+		trips {
+			active-config0 {
+				temperature = <125000>;
+				hysteresis = <1000>;
+				type = "passive";
+			};
+		};
+	};
+
+	rf-bottom-thermal {
+		polling-delay-passive = <0>;
+		thermal-sensors = <&pm8150l_adc_tm 0>;
+
+		trips {
+			active-config0 {
+				temperature = <125000>;
+				hysteresis = <1000>;
+				type = "passive";
+			};
+		};
+	};
+
+	sdm-thermal {
+		polling-delay-passive = <0>;
+		thermal-sensors = <&pm8150l_adc_tm 1>;
+
+		trips {
+			active-config0 {
+				temperature = <125000>;
+				hysteresis = <1000>;
+				type = "passive";
+			};
+		};
+	};
+};
+
 &tlmm {
 	/* Secure-world peripherals: do not read their pin configuration. */
 	gpio-reserved-ranges = <0 4>, <59 4>;
+
+	cam_front_reset_default: cam-front-reset-default-state {
+		pins = "gpio21";
+		function = "gpio";
+		drive-strength = <2>;
+		bias-disable;
+	};
+
+	cam_front_reset_sleep: cam-front-reset-sleep-state {
+		pins = "gpio21";
+		function = "gpio";
+		drive-strength = <2>;
+		bias-pull-down;
+		output-low;
+	};
 
 	bt_uart_cts_rx: bt-uart-cts-rx-state {
 		cts-pins {
@@ -774,7 +1048,7 @@
 	pinctrl-0 = <&bt_uart_cts_rx>, <&bt_uart_rts_tx>;
 	pinctrl-1 = <&bt_uart_cts_rx>, <&bt_uart_rts_tx>;
 
-	bluetooth {
+	bluetooth: bluetooth {
 		/*
 		 * The BT ROM answers the version request with a Command
 		 * Complete packet, the WCN3991 form, not the WCN3990 vendor
@@ -788,10 +1062,11 @@
 		swctrl-gpios = <&tlmm 73 GPIO_ACTIVE_HIGH>;
 		max-speed = <3200000>;
 		/*
-		 * This ROM stops answering standard HCI commands once the
-		 * setup leaves the QCA in-band-sleep handshake enabled.
+		 * In-band sleep works, but the controller does not wake
+		 * from deep sleep: after about two seconds idle it no
+		 * longer acknowledges the host's wake byte.
 		 */
-		qcom,no-inband-sleep;
+		qcom,no-deep-sleep;
 	};
 };
 
@@ -802,7 +1077,7 @@
 		qcom,tdm-sync-src = <1>;
 		qcom,tdm-data-out = <0>;
 		qcom,tdm-invert-sync = <0>;
-		qcom,tdm-data-delay = <1>;
+		qcom,tdm-data-delay = <2>;
 		qcom,tdm-data-align = <0>;
 	};
 
@@ -960,4 +1235,241 @@
 			mode-recovery = <0x77665502>;
 		};
 	};
+};
+
+
+&camss {
+	refgen-supply = <&refgen>;
+	/* The 0.88V CSIPHY rail. */
+	vdda-phy-supply = <&vreg_l5a_0p88>;
+
+	status = "okay";
+
+	ports {
+		#address-cells = <1>;
+		#size-cells = <0>;
+
+		port@0 {
+			reg = <0>;
+
+			csiphy0_ep: endpoint {
+				clock-lanes = <0>;
+				data-lanes = <0 1 2 3>;
+				remote-endpoint = <&imx363_ep>;
+			};
+		};
+
+		port@1 {
+			reg = <1>;
+
+			csiphy1_ep: endpoint {
+				clock-lanes = <0>;
+				data-lanes = <0 1 2 3>;
+				remote-endpoint = <&imx481_ep>;
+			};
+		};
+
+		port@2 {
+			reg = <2>;
+
+			csiphy2_ep: endpoint {
+				clock-lanes = <0>;
+				data-lanes = <0 1 2 3>;
+				remote-endpoint = <&imx355_ep>;
+				/*
+				 * This unit's front module does not respond on
+				 * CCI1. Keep the port inactive so CAMSS can
+				 * complete the media graph for the other
+				 * cameras; enable it once the module is fixed.
+				 */
+				status = "disabled";
+			};
+		};
+	};
+};
+
+&cci0 {
+	status = "okay";
+};
+
+&cci0_i2c0 {
+	camera@10 {
+		compatible = "sony,imx363";
+		reg = <0x10>;
+
+		/* CAM_RESET0 on TLMM 23, active high. */
+		reset-gpios = <&tlmm 23 GPIO_ACTIVE_HIGH>;
+
+		clocks = <&camcc CAM_CC_MCLK0_CLK>;
+		clock-frequency = <24000000>;
+		pinctrl-names = "default", "sleep";
+		pinctrl-0 = <&cam_mclk0_default>;
+		pinctrl-1 = <&cam_mclk0_sleep>;
+
+		vana-supply = <&slg51000_ldo3>;
+		vdig-supply = <&slg51000_ldo6>;
+		vif-supply = <&slg51000_ldo7>;
+
+		port {
+			imx363_ep: endpoint {
+				clock-lanes = <0>;
+				link-frequencies = /bits/ 64 <636000000>;
+				data-lanes = <1 2 3 4>;
+				remote-endpoint = <&csiphy0_ep>;
+			};
+		};
+	};
+};
+
+&cci0_i2c1 {
+	camera@1a {
+		compatible = "sony,imx481";
+		reg = <0x1a>;
+
+		/* CAM_RESET1 on TLMM 25, active low. */
+		reset-gpios = <&tlmm 25 GPIO_ACTIVE_LOW>;
+
+		clock-frequency = <24000000>;
+		assigned-clocks = <&camcc CAM_CC_MCLK1_CLK>;
+		assigned-clock-rates = <24000000>;
+		clocks = <&camcc CAM_CC_MCLK1_CLK>;
+		pinctrl-names = "default", "sleep";
+		pinctrl-0 = <&cam_mclk1_default>;
+		pinctrl-1 = <&cam_mclk1_sleep>;
+
+		vana-supply = <&slg51000_ldo1>;
+		vdig-supply = <&slg51000_ldo6>;
+		vio-supply = <&slg51000_ldo7>;
+
+		port {
+			imx481_ep: endpoint {
+				clock-lanes = <0>;
+				link-frequencies = /bits/ 64 <654000000>;
+				data-lanes = <1 2 3 4>;
+				remote-endpoint = <&csiphy1_ep>;
+			};
+		};
+	};
+};
+
+&cci1 {
+	status = "okay";
+};
+
+&cci1_i2c0 {
+	camera@1a {
+		compatible = "sony,imx355";
+		reg = <0x1a>;
+
+		/* CAM_RESET2 on TLMM 21, active low. */
+		reset-gpios = <&tlmm 21 GPIO_ACTIVE_LOW>;
+
+		clock-frequency = <24000000>;
+		assigned-clocks = <&camcc CAM_CC_MCLK2_CLK>;
+		assigned-clock-rates = <24000000>;
+		clocks = <&camcc CAM_CC_MCLK2_CLK>;
+		pinctrl-names = "default", "sleep";
+		pinctrl-0 = <&cam_mclk2_default>, <&cam_front_reset_default>;
+		pinctrl-1 = <&cam_mclk2_sleep>, <&cam_front_reset_sleep>;
+
+		avdd-supply = <&slg51000_ldo2>;
+		dvdd-supply = <&slg51000_ldo5>;
+		dovdd-supply = <&slg51000_ldo7>;
+
+		port {
+			imx355_ep: endpoint {
+				clock-lanes = <0>;
+				link-frequencies = /bits/ 64 <360000000>;
+				data-lanes = <1 2 3 4>;
+				remote-endpoint = <&csiphy2_ep>;
+			};
+		};
+	};
+};
+
+/* Camera PMIC enables on PM7250B GPIO 2 and 3. */
+&pm7250b_gpios {
+	cam_pmic_en1: cam-pmic-en1-hog {
+		gpio-hog;
+		gpios = <2 GPIO_ACTIVE_HIGH>;
+		output-high;
+	};
+
+	cam_pmic_en2: cam-pmic-en2-hog {
+		gpio-hog;
+		gpios = <3 GPIO_ACTIVE_HIGH>;
+		output-high;
+	};
+};
+
+&i2c9 {
+	slg51000: pmic@75 {
+		compatible = "dlg,slg51000";
+		reg = <0x75>;
+		dlg,cs-gpios = <&pm8150l_gpios 4 GPIO_ACTIVE_HIGH>;
+
+		regulators {
+			/*
+			 * The rear camera module's second analogue rail (the
+			 * stock kernel's cam_vdig for the main sensor and
+			 * cam_vana for the ultra-wide). The main camera does
+			 * not come up without it, and apart from the
+			 * ultra-wide's analogue rail no mainline device
+			 * consumes it yet.
+			 */
+			slg51000_ldo1: ldo1 {
+				regulator-name = "ldo1";
+				regulator-min-microvolt = <2850000>;
+				regulator-max-microvolt = <2850000>;
+				regulator-always-on;
+			};
+
+			/*
+			 * The rear camera module's custom rail (the stock
+			 * kernel's cam_v_custom1, feeding the module EEPROM
+			 * path). No mainline device consumes it yet, but the
+			 * module's I2C and CSI lines depend on it.
+			 */
+			slg51000_ldo4: ldo4 {
+				regulator-name = "ldo4";
+				regulator-min-microvolt = <1800000>;
+				regulator-max-microvolt = <1800000>;
+				regulator-always-on;
+			};
+
+			slg51000_ldo3: ldo3 {
+				regulator-name = "ldo3";
+				regulator-min-microvolt = <2850000>;
+				regulator-max-microvolt = <2850000>;
+			};
+
+			slg51000_ldo2: ldo2 {
+				regulator-name = "ldo2";
+				regulator-min-microvolt = <2800000>;
+				regulator-max-microvolt = <2800000>;
+			};
+
+			slg51000_ldo5: ldo5 {
+				regulator-name = "ldo5";
+				regulator-min-microvolt = <1200000>;
+				regulator-max-microvolt = <1200000>;
+			};
+
+			slg51000_ldo6: ldo6 {
+				regulator-name = "ldo6";
+				regulator-min-microvolt = <1100000>;
+				regulator-max-microvolt = <1100000>;
+			};
+
+			slg51000_ldo7: ldo7 {
+				regulator-name = "ldo7";
+				regulator-min-microvolt = <1800000>;
+				regulator-max-microvolt = <1800000>;
+			};
+		};
+	};
+};
+
+&cpas_cdm {
+	status = "okay";
 };

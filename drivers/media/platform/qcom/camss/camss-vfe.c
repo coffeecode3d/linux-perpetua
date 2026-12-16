@@ -22,6 +22,7 @@
 #include <media/v4l2-device.h>
 #include <media/v4l2-subdev.h>
 
+#include "camss-cdm.h"
 #include "camss-vfe.h"
 #include "camss.h"
 
@@ -343,12 +344,14 @@ static u32 vfe_src_pad_code(struct vfe_line *line, u32 sink_code,
 	case CAMSS_660:
 	case CAMSS_2290:
 	case CAMSS_6150:
+	case CAMSS_6225:
 	case CAMSS_6350:
 	case CAMSS_7280:
 	case CAMSS_8x96:
 	case CAMSS_8250:
 	case CAMSS_8280XP:
 	case CAMSS_8300:
+	case CAMSS_8350:
 	case CAMSS_845:
 	case CAMSS_8550:
 	case CAMSS_8650:
@@ -846,6 +849,8 @@ int vfe_disable(struct vfe_line *line)
 	vfe_disable_output(line);
 
 	vfe_put_output(line);
+
+	camss_cdm_pm_put(vfe->camss->cdm);
 
 	mutex_lock(&vfe->stream_lock);
 
@@ -1357,7 +1362,8 @@ static void vfe_try_format(struct vfe_line *line,
 		if (i >= line->nformats)
 			fmt->code = MEDIA_BUS_FMT_UYVY8_1X16;
 
-		fmt->width = clamp_t(u32, fmt->width, 1, 8191);
+		fmt->width = clamp_t(u32, fmt->width, 1,
+				     camss_max_width(to_vfe(line)->camss));
 		fmt->height = clamp_t(u32, fmt->height, 1, 8191);
 
 		fmt->field = V4L2_FIELD_NONE;
@@ -2015,6 +2021,7 @@ static int vfe_bpl_align_rdi(struct vfe_device *vfe)
 	case CAMSS_8250:
 	case CAMSS_8280XP:
 	case CAMSS_8300:
+	case CAMSS_8350:
 	case CAMSS_845:
 	case CAMSS_8550:
 	case CAMSS_8650:
@@ -2038,6 +2045,7 @@ static int vfe_bpl_align_pix(struct vfe_device *vfe)
 
 	switch (vfe->camss->res->version) {
 	case CAMSS_2290:
+	case CAMSS_6225:
 		/* The alignment/bpl depends solely on the pixel format and is
 		 * computed dynamically in camss_format_get_bpl_alignment().
 		 */

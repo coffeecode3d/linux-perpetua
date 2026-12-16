@@ -83,7 +83,9 @@ enum camss_version {
 	CAMSS_660,
 	CAMSS_2290,
 	CAMSS_6150,
+	CAMSS_6225,
 	CAMSS_6350,
+	CAMSS_7250,
 	CAMSS_7280,
 	CAMSS_8x16,
 	CAMSS_8x39,
@@ -92,6 +94,7 @@ enum camss_version {
 	CAMSS_8250,
 	CAMSS_8280XP,
 	CAMSS_8300,
+	CAMSS_8350,
 	CAMSS_845,
 	CAMSS_8550,
 	CAMSS_8650,
@@ -109,6 +112,8 @@ enum icc_count {
 
 struct camss_resources {
 	enum camss_version version;
+	/* DMA address bits the VFE write masters can drive. */
+	u8 dma_bits;
 	const char *pd_name;
 	const struct camss_subdev_resources *csiphy_res;
 	const struct camss_subdev_resources *tpg_res;
@@ -122,9 +127,14 @@ struct camss_resources {
 	const unsigned int tpg_num;
 	const unsigned int csid_num;
 	const unsigned int vfe_num;
+	/* The widest frame the pipeline takes, if more than 8191 */
+	const unsigned int max_width;
 };
 
+struct camss_cdm;
+
 struct camss {
+	struct camss_cdm *cdm;
 	struct v4l2_device v4l2_dev;
 	struct v4l2_async_notifier notifier;
 	struct media_device media_dev;
@@ -168,6 +178,14 @@ struct parent_dev_ops {
 	int (*put)(struct camss *camss, int id);
 	void __iomem *(*get_base_address)(struct camss *camss, int id);
 };
+
+#define CAMSS_FRAME_MAX_WIDTH		8191
+
+/* The widest frame the pipeline takes */
+static inline u32 camss_max_width(const struct camss *camss)
+{
+	return camss->res->max_width ?: CAMSS_FRAME_MAX_WIDTH;
+}
 
 void camss_add_clock_margin(u64 *rate);
 int camss_enable_clocks(int nclocks, struct camss_clock *clock,
