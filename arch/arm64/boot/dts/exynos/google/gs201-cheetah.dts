@@ -53,6 +53,7 @@
 			stock-compatible = "google,GS201 Cheetah";
 			stock-model = "Cheetah";
 			keep-initrd;
+			keep-chosen = "plat", "config/imei1", "config/imei2";
 
 			wifi-address {
 				stock-path = "/chosen/config";
@@ -240,6 +241,23 @@
 				sound-dai = <&mics>;
 			};
 		};
+	};
+
+	modem {
+		compatible = "samsung,s5300";
+		enable-gpios = <&gph1 2 GPIO_ACTIVE_HIGH>;
+		reset-gpios = <&gph1 3 GPIO_ACTIVE_LOW>;
+		warm-reset-gpios = <&gph1 6 GPIO_ACTIVE_LOW>;
+		pmic-reset-gpios = <&gpa0 3 GPIO_ACTIVE_LOW>;
+		pda-active-gpios = <&gph1 1 GPIO_ACTIVE_HIGH>;
+		ap2cp-wakeup-gpios = <&gph0 2 GPIO_ACTIVE_HIGH>;
+		dump-noti-gpios = <&gph0 3 GPIO_ACTIVE_HIGH>;
+		ps-hold-gpios = <&gpa8 2 GPIO_ACTIVE_HIGH>;
+		cp2ap-wakeup-gpios = <&gpa8 3 GPIO_ACTIVE_HIGH>;
+		phone-active-gpios = <&gpa8 4 GPIO_ACTIVE_HIGH>;
+		memory-region = <&cp_msi_mem>;
+		firmware-name = "google/gs201-modem/modem.bin";
+		samsung,pcie-device = <&modem_pci>;
 	};
 
 	reserved-memory {
@@ -1432,11 +1450,7 @@
 	};
 };
 
-/*
- * Modem: Samsung S5300 on PCIe GEN4A_0 (HSI1). The control lines are stock's
- * raw levels; a bring-up module drives them until CPIF lands. Memory regions
- * (IPC, MSI page, packet buffers) come with the modem driver.
- */
+/* The S5300 starts on PCIe, including the first ROM transfer. */
 &pcie_0 {
 	status = "okay";
 	memory-region = <&cp_msi_mem>;
@@ -1457,21 +1471,6 @@
 					<&cp_pktproc_ul>;
 			memory-region-names = "ipc", "pktproc-dl", "pktproc-ul";
 		};
-	};
-
-	modem: modem {
-		compatible = "samsung,s5300-modem";
-		ap2cp-pda-active-gpios = <&gph1 1 GPIO_ACTIVE_HIGH>;
-		ap2cp-cp-pwr-on-gpios = <&gph1 2 GPIO_ACTIVE_HIGH>;
-		ap2cp-nreset-gpios = <&gph1 3 GPIO_ACTIVE_HIGH>;
-		ap2cp-cp-wrst-gpios = <&gph1 6 GPIO_ACTIVE_HIGH>;
-		ap2cp-pm-wrst-gpios = <&gpa0 3 GPIO_ACTIVE_HIGH>;
-		ap2cp-wakeup-gpios = <&gph0 2 GPIO_ACTIVE_HIGH>;
-		ap2cp-dump-noti-gpios = <&gph0 3 GPIO_ACTIVE_HIGH>;
-		cp2ap-cp-wrst-gpios = <&gpa0 2 GPIO_ACTIVE_HIGH>;
-		cp2ap-ps-hold-gpios = <&gpa8 2 GPIO_ACTIVE_HIGH>;
-		cp2ap-wakeup-gpios = <&gpa8 3 GPIO_ACTIVE_HIGH>;
-		cp2ap-phone-active-gpios = <&gpa8 4 GPIO_ACTIVE_HIGH>;
 	};
 };
 
